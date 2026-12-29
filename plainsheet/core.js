@@ -148,7 +148,8 @@ const Core = (() => {
     const distinct = (c) => new Set(column(s, c).filter((v) => !blank(v)).map(key)).size;
     const numbers = all.filter((c) => isNumber(s, c) && !/\b(id|zip|year|phone)\b/i.test(s.cols[c].replace(/_/g, " ")));
     for (const c of all) {
-      const messy = column(s, c).filter((v) => typeof v === "string" && (v !== v.trim() || / {2,}/.test(v) || (isNumber(s, c) && num(v) !== null))).length;
+      const numeric = isNumber(s, c); // once per column, not once per cell
+      const messy = column(s, c).filter((v) => typeof v === "string" && (v !== v.trim() || / {2,}/.test(v) || (numeric && num(v) !== null))).length;
       if (messy) ideas.push({ rank: 1, text: `Clean up "${s.cols[c]}" (${messy} messy cell${messy > 1 ? "s" : ""})`, action: "clean", cols: [c] });
     }
     const groups = all.filter((c) => !isNumber(s, c) && distinct(c) > 1 && distinct(c) <= Math.max(12, s.rows.length / 2) && distinct(c) < s.rows.length);

@@ -1,4 +1,5 @@
-let sheets = [], raw = [], at = 0, pending = null, undoStack = [];
+let sheets = [], raw = [], at = 0, pending = null, undoStack = [], steps = [], lang = "py";
+const CODE_SHEET = "PlainSheet code";
 const MAX_ROWS = 20000;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -13,7 +14,7 @@ async function read() {
     const all = ctx.workbook.worksheets; all.load("items/name,items/visibility");
     const active = ctx.workbook.worksheets.getActiveWorksheet(); active.load("name");
     await ctx.sync();
-    const used = all.items.filter((w) => w.visibility === "Visible").map((w) => {
+    const used = all.items.filter((w) => w.visibility === "Visible" && !w.name.startsWith(CODE_SHEET)).map((w) => {
       const r = w.getUsedRangeOrNullObject(true); r.load("rowIndex,columnIndex,rowCount,columnCount");
       return { w, r };
     });
@@ -95,8 +96,12 @@ function preview(req) {
     : req.action === "totals" ? Core.totals(sheets, at, get("group"), get("value"))
     : req.action === "chart" ? Core.chart(sheets, at, get("group"), get("value"), get("type"))
     : req.action === "clean" ? Core.clean(sheets, at, get("col")) : Core.flag(sheets, at, get("col"));
-  pending = { req, result, at, col: get("col") ?? get("group"), value: get("value"), before: JSON.stringify(sheets) };
+  const spec = { action: req.action, col: get("col") ?? get("group"), value: get("value"), other: get("other"), otherKey: get("otherKey"), bring: get("bring"), type: get("type") };
+  if (req.action === "match" || req.action === "flag") spec.newName = result.sheets[at].cols[result.sheets[at].cols.length - 1];
+  if (req.action === "totals") spec.out = result.sheets[result.show].name;
+  pending = { req, result, at, col: spec.col, value: spec.value, before: JSON.stringify(sheets), step: Code.step(sheets, at, spec) };
   $("panel").hidden = false;
+  showCode();
   $("note").textContent = result.note.replace(/ Showing the first.*$/, "");
   $("excel").textContent = result.excel;
   const after = $("after"); after.textContent = "";
@@ -191,7 +196,8 @@ async function apply() {
         changed.push({ i, was, format: old.numberFormat[i + 1][p.col] });
       });
       note = `${changed.length} cell${changed.length === 1 ? "" : "s"} cleaned.`;
-      if (changed.length) undoStack.push(async (u) => {
+      if (!changed.length) undoStack.push(async () => {});
+      else undoStack.push(async (u) => {
         const w = u.workbook.worksheets.getItem(s.name);
         for (const { i, was, format } of changed) {
           const r = w.getRangeByIndexes(s.r0 + i + 1, s.c0 + p.col, 1, 1);
@@ -216,7 +222,8 @@ async function apply() {
     }
     await ctx.sync();
   });
-  close(); await read(); ideas(); say(note);
+  steps.push(p.step);
+  close(); await read(); ideas(); showCode(); say(note);
   $("undo").disabled = !undoStack.length;
 }
 
@@ -224,8 +231,8 @@ async function undo() {
   const last = undoStack[undoStack.length - 1];
   if (!last) return;
   await Excel.run(async (ctx) => { await last(ctx); await ctx.sync(); });
-  undoStack.pop();
-  close(); await read(); ideas(); say("Undone.");
+  undoStack.pop(); steps.pop();
+  close(); await read(); ideas(); showCode(); say("Undone.");
   $("undo").disabled = !undoStack.length;
 }
 
@@ -238,7 +245,59 @@ async function ask() {
   preview(req);
 }
 
+function showCode() {
+  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+  $("preview").textContent = pending ? Code.script(lang, [...steps, pending.step]).split("\n\n# Step ").slice(-1)[0].replace(/^\d+:/, "# Step:").split("\n\n").filter((b) => !/^(with pd\.ExcelWriter|write_xlsx)/.test(b)).join("\n\n") : "";
+  $("script").textContent = Code.script(lang, steps) || "Apply an action and its code shows up here.";
+}
+function setAdvanced(on) {
+  document.body.classList.toggle("advanced", on);
+  $("adv").setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("plainsheet:advanced", on ? "1" : ""); } catch (e) { /* ignore */ }
+}
+async function copy() {
+  const text = Code.script(lang, steps);
+  if (!text) return say("Apply an action first.");
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const box = el("textarea"); box.value = text; document.body.appendChild(box); box.select();
+    const ok = document.execCommand("copy"); box.remove();
+    if (!ok) return say("Copy is blocked here. Use Put in a sheet.");
+  }
+  say("Script copied.");
+}
+// The dependable export in every version of Excel: one line of code per cell.
+async function toSheet() {
+  const text = Code.script(lang, steps);
+  if (!text) return say("Apply an action first.");
+  const lines = text.split("\n");
+  let name;
+  await Excel.run(async (ctx) => {
+    const all = ctx.workbook.worksheets; all.load("items/name"); await ctx.sync();
+    name = Core.freeName(all.items, `${CODE_SHEET} ${lang === "r" ? "R" : "Python"}`);
+    const target = all.add(name).getRangeByIndexes(0, 0, lines.length, 1);
+    target.numberFormat = lines.map(() => ["@"]);
+    target.values = lines.map((l) => [safe(l)]);
+    await ctx.sync();
+  });
+  say(`Script is in the "${name}" sheet.`);
+}
+function download() {
+  const text = Code.script(lang, steps);
+  if (!text) return say("Apply an action first.");
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = lang === "r" ? "plainsheet.R" : "plainsheet.py"; document.body.appendChild(a); a.click(); a.remove();
+  say("If no file appeared, your Excel blocks downloads. Use Put in a sheet.");
+}
+
 Office.onReady(() => {
+  $("adv").onclick = () => setAdvanced(!document.body.classList.contains("advanced"));
+  document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { lang = b.dataset.lang; showCode(); }));
+  $("copy").onclick = () => run(copy);
+  $("tosheet").onclick = () => run(toSheet);
+  $("dl").onclick = () => run(download);
+  try { setAdvanced(!!localStorage.getItem("plainsheet:advanced")); } catch (e) { /* ignore */ }
+  showCode();
   $("go").onclick = () => run(ask);
   $("ask").onkeydown = (e) => { if (e.key === "Enter") run(ask); };
   document.querySelectorAll("[data-action]").forEach((b) => (b.onclick = () => run(() => start({ action: b.dataset.action, cols: [] }))));

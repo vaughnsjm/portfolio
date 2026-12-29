@@ -185,7 +185,11 @@ const Core = (() => {
     if (action === "chart") req.type = /waterfall/.test(t) ? "waterfall" : /\bline\b|trend|over time/.test(t) ? "line" : "column";
     if (action === "totals" || action === "chart") {
       const numbers = cols.filter((c) => isNumber(sheets[at], c)), labels = cols.filter((c) => !isNumber(sheets[at], c));
-      req.cols = [labels[0], numbers[0]].filter((c) => c !== undefined);
+      // Fill the gaps: "amount" should find "Total amount", and the value must be a number column.
+      const all = sheets[at].cols.map((_, i) => i), said = (i) => sheets[at].cols[i].toLowerCase().split(/\s+/).some((w) => w !== "total" && t.includes(" " + w + " "));
+      const value = numbers[0] ?? all.find((i) => isNumber(sheets[at], i) && said(i)) ?? all.find((i) => isNumber(sheets[at], i));
+      const label = labels[0] ?? all.find((i) => !isNumber(sheets[at], i));
+      req.cols = [label ?? 0, value ?? 0];
     }
     if (action === "match") {
       const other = sheets.findIndex((s, i) => i !== at && t.includes(s.name.toLowerCase()));

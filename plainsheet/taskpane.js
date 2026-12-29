@@ -39,7 +39,7 @@ function ideas() {
   $("ideas").textContent = "";
   if (!sheets.length) return;
   const list = Core.suggest(sheets, at);
-  if (list.length) $("ideas").appendChild(el("div", "Suggested", "note"));
+  if (list.length) $("ideas").appendChild(el("div", "Suggested for this sheet", "note head"));
   for (const idea of list) {
     const b = el("button", idea.text, "idea");
     b.onclick = () => run(() => start(idea));
@@ -98,8 +98,21 @@ function preview(req) {
   pending = { req, result, at, col: get("col") ?? get("group"), value: get("value"), before: JSON.stringify(sheets) };
   $("panel").hidden = false;
   $("note").textContent = result.note.replace(/ Showing the first.*$/, "");
-  $("excel").textContent = "Behind the scenes: " + result.excel;
+  $("excel").textContent = result.excel;
   const after = $("after"); after.textContent = "";
+  // A quick picture of totals and charts before anything is written.
+  const bars = $("bars"); bars.textContent = "";
+  if (result.chart) {
+    const { labels, values } = result.chart;
+    const top = Math.max(1e-9, ...values.map(Math.abs));
+    values.slice(0, 8).forEach((v, i) => {
+      const row = el("div", undefined, "bar"), bar = el("div", undefined, v < 0 ? "neg" : "");
+      bar.style.width = (Math.abs(v) / top) * 100 + "%";
+      const track = el("span"); track.appendChild(bar);
+      row.append(el("span", String(labels[i])), track, el("span", v.toLocaleString("en-US", { maximumFractionDigits: 2 })));
+      bars.appendChild(row);
+    });
+  }
   if (!result.chartOnly) {
     const sheet = result.sheets[result.show], t = el("table");
     for (const [i, row] of [sheet.cols, ...sheet.rows.slice(0, 6)].entries()) {

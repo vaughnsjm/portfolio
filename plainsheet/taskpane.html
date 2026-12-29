@@ -6,43 +6,80 @@
 <title>PlainSheet</title>
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
-  body { font: 13px system-ui, sans-serif; color: #111; background: #fff; margin: 0; padding: 10px; }
-  button, select, input { font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; background: #f7f7f7; }
-  button { cursor: pointer; margin: 0 4px 4px 0; }
-  #apply { background: #217346; color: #fff; border-color: #217346; }
-  button.idea { background: #fef9c3; border-color: #eab308; display: block; width: 100%; text-align: left; }
-  #ask { width: 100%; box-sizing: border-box; background: #fff; margin-bottom: 4px; }
-  #panel { border: 2px solid #217346; border-radius: 8px; padding: 8px; margin: 8px 0; }
-  #form label { display: block; margin-bottom: 6px; }
-  #form select { display: block; width: 100%; }
+  :root { --ink:#17201b; --mute:#6b756f; --line:#e4e8e5; --green:#1f7a4d; --soft:#eef7f1; }
+  * { box-sizing: border-box; }
+  body { font: 13px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #f7f8f7; margin: 0; padding: 14px; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 12px; }
+  button:hover { border-color: var(--green); }
+  button:disabled { opacity: .35; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  h1 { font-size: 16px; margin: 0; }
+  header button { padding: 4px 10px; font-size: 12px; margin-left: 4px; }
+  #status { font-size: 12px; color: var(--green); background: var(--soft); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
+  #status:empty { display: none; }
+  .search { display: flex; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .search:focus-within { border-color: var(--green); }
+  #ask { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 8px; outline: 0; }
+  #go, #apply { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  h2, .note.head { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin: 0 0 8px; font-weight: 600; }
+  #ideas:not(:empty) { margin-bottom: 14px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .tiles button { text-align: left; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .tiles button:last-child { grid-column: 1 / -1; }
+  .tiles b { font-size: 13px; }
+  .tiles span { font-size: 11px; color: var(--mute); }
+  .tiles i { font-style: normal; font-size: 18px; color: var(--green); height: 24px; }
+  button.idea { display: block; width: 100%; text-align: left; margin-bottom: 6px; border-left: 3px solid #e0a800; }
+  #panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+  body:has(#panel:not([hidden])) #home { display: none; }
+  #form label { display: block; font-size: 11px; color: var(--mute); margin-bottom: 8px; }
+  #form select { display: block; width: 100%; margin-top: 3px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 13px; }
+  #note { font-weight: 600; margin: 10px 0 8px; }
   #after { overflow: auto; }
-  table { border-collapse: collapse; }
-  th, td { border: 1px solid #ddd; padding: 3px 6px; white-space: nowrap; text-align: left; }
-  .note { color: #666; }
-  #status { min-height: 18px; color: #217346; margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 6px; white-space: nowrap; text-align: left; }
+  th { background: var(--soft); }
+  .bar { display: grid; grid-template-columns: 70px 1fr auto; gap: 6px; align-items: center; font-size: 11px; margin-bottom: 4px; }
+  .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar div { height: 12px; border-radius: 3px; background: var(--green); min-width: 2px; }
+  .bar div.neg { background: #c2410c; }
+  #bars:not(:empty) { margin-bottom: 10px; }
+  details { margin: 8px 0; font-size: 11px; color: var(--mute); }
+  #excel { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .actions { display: flex; gap: 8px; }
+  .actions button { flex: 1; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+  <header>
+    <h1>PlainSheet</h1>
+    <div><button id="undo" disabled>Undo</button><button id="refresh">Refresh</button></div>
+  </header>
   <div id="status"></div>
-  <input id="ask" placeholder="Say what you want: total amount by category">
-  <button id="go">Do it</button><button id="refresh">Refresh</button><button id="undo" disabled>Undo</button>
-  <div>
-    <button data-action="match">Match two lists</button>
-    <button data-action="totals">Total by category</button>
-    <button data-action="clean">Clean up</button>
-    <button data-action="flag">Flag what's off</button>
-    <button data-action="chart">Chart this</button>
-  </div>
   <div id="panel" hidden>
     <div id="form"></div>
     <p id="note"></p>
+    <div id="bars"></div>
     <div id="after"></div>
-    <p class="note" id="excel"></p>
-    <button id="apply">Apply</button><button id="cancel">Close</button>
+    <details><summary>How Excel does it</summary><p id="excel"></p></details>
+    <div class="actions"><button id="cancel">Back</button><button id="apply">Apply</button></div>
   </div>
-  <div id="ideas"></div>
-  <script src="core.js"></script>
-  <script src="taskpane.js"></script>
+  <div id="home">
+    <div class="search"><input id="ask" aria-label="Say what you want" placeholder="Try: total amount by category"><button id="go">Go</button></div>
+    <div id="ideas"></div>
+    <h2>Actions</h2>
+    <div class="tiles">
+      <button data-action="match"><i>&#8644;</i><b>Match lists</b><span>Pull info from another sheet</span></button>
+      <button data-action="totals"><i>&#931;</i><b>Totals</b><span>Add up by group</span></button>
+      <button data-action="clean"><i>&#10022;</i><b>Clean up</b><span>Fix spaces and numbers</span></button>
+      <button data-action="flag"><i>&#9873;</i><b>Find problems</b><span>Blanks, repeats, odd values</span></button>
+      <button data-action="chart"><i>&#9646;&#9646;</i><b>Make a chart</b><span>Column, line or waterfall</span></button>
+    </div>
+  </div>
+  <script src="core.js?v=2"></script>
+  <script src="taskpane.js?v=2"></script>
 </body>
 </html>

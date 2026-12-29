@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>7b0f3c2e-5a41-4d8e-9c1a-2f6b8d4e91a7</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Joseph</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="PlainSheet"/>
+  <Description DefaultValue="Plain-word buttons for matching, totals, cleanup and charts."/>
+  <IconUrl DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/icon-64.png"/>
+  <SupportUrl DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/taskpane.html"/>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <DefaultSettings><SourceLocation DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/taskpane.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="PS.Group">
+                <Label resid="Name"/>
+                <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
+                <Control xsi:type="Button" id="PS.Open">
+                  <Label resid="Name"/>
+                  <Supertip><Title resid="Name"/><Description resid="Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="Icon16"/><bt:Image size="32" resid="Icon32"/><bt:Image size="80" resid="Icon80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>PS.Pane</TaskpaneId><SourceLocation resid="Pane"/></Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon16" DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/icon-16.png"/>
+        <bt:Image id="Icon32" DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/icon-32.png"/>
+        <bt:Image id="Icon80" DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls><bt:Url id="Pane" DefaultValue="https://vaughnsjm.github.io/portfolio/plainsheet/taskpane.html"/></bt:Urls>
+      <bt:ShortStrings><bt:String id="Name" DefaultValue="PlainSheet"/></bt:ShortStrings>
+      <bt:LongStrings><bt:String id="Tip" DefaultValue="Open the PlainSheet panel"/></bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

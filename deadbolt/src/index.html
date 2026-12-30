@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Includes zxcvbn (MIT, Dropbox), the EFF large word list (CC BY 3.0 US, Electronic Frontier Foundation) and the B612 typeface (SIL OFL 1.1). -->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Deadbolt</title>
+<style>%STYLE%</style>
+</head>
+<body>
+<header class="face">
+  <div class="brand"><svg viewBox="0 0 44 24" aria-hidden="true"><rect x="1" y="3" width="24" height="18" rx="3"/><rect class="bolt" x="17" y="8" width="26" height="8" rx="1.5"/></svg><h1>Deadbolt</h1></div>
+  <nav role="tablist" aria-label="Mode">
+    <button role="tab" id="tab-strengthen" aria-controls="strengthen" aria-selected="true">Strengthen</button>
+    <button role="tab" id="tab-checkup" aria-controls="checkup" aria-selected="false" tabindex="-1">Check-up</button>
+  </nav>
+  <p class="lamp">Offline. Nothing is saved.</p>
+</header>
+
+<main>
+  <section id="strengthen" role="tabpanel" aria-labelledby="tab-strengthen">
+    <label class="big" for="pw">Type a password you use now</label>
+    <div class="field">
+      <input id="pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore>
+      <button type="button" id="pw-show" aria-pressed="false">Show</button>
+    </div>
+    <div id="verdict" aria-live="polite"></div>
+    <div id="recipes" hidden></div>
+  </section>
+
+  <section id="checkup" role="tabpanel" aria-labelledby="tab-checkup" hidden>
+    <div id="loader">
+      <h2 class="big">Check every password at once</h2>
+      <p class="sub">Export a CSV file from your password app and open it here. It is read on this computer and forgotten when you close the page.</p>
+      <div id="drop">
+        <p>Drop the CSV file here</p>
+        <button type="button" class="primary" id="choose">Choose file</button>
+        <button type="button" class="quiet" id="sample">Try it with made-up accounts</button>
+        <input type="file" id="file" accept=".csv,.txt,.tsv,text/csv" hidden>
+      </div>
+      <p id="load-msg" role="status"></p>
+      <form id="mapper" hidden></form>
+      <h3>Where to find the export</h3>
+      <dl class="where">
+        <div><dt>Apple Passwords</dt><dd>File menu, Export All Passwords to File</dd></div>
+        <div><dt>Chrome, Edge, Brave</dt><dd>Password settings, Export passwords</dd></div>
+        <div><dt>Firefox</dt><dd>Passwords page, menu, Export passwords</dd></div>
+        <div><dt>1Password, Bitwarden, others</dt><dd>Export from the File or Settings menu, as CSV</dd></div>
+      </dl>
+    </div>
+    <div id="report" hidden></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>%ZXCVBN%</script>
+<script>const WORDS = %WORDS%;</script>
+<script>%ENGINE%</script>
+<script>%UI%</script>
+</body>
+</html>
